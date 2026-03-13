@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetiNet AI – Intelligent Root Cause Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --surface: #0a1520;
+    --surface2: #0f1e2e;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #39ff14;
+    --text: #e8f4f8;
+    --muted: #5a7a8a;
+    --border: rgba(0,229,255,0.15);
+    --glow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(5,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .nav-dots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .nav-dot.active { background: var(--accent); box-shadow: var(--glow); }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 3rem 4rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    z-index: 1;
+  }
+
+  /* HERO */
+  #hero {
+    text-align: center;
+    align-items: center;
+    max-width: 100%;
+    padding-top: 0;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s forwards;
+  }
+
+  .hero-title .net { color: var(--accent); }
+  .hero-title .i { color: var(--accent2); }
+
+  .hero-sub {
+    font-size: 1.25rem;
+    color: var(--muted);
+    max-width: 600px;
+    line-height: 1.6;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.7s forwards;
+  }
+
+  .hero-badges {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.9s forwards;
+  }
+
+  .badge {
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    letter-spacing: 0.1em;
+  }
+
+  /* SECTION HEADERS */
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent2);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .section-title {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+
+  .section-title .highlight { color: var(--accent); }
+
+  .section-desc {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    max-width: 600px;
+    margin-bottom: 3rem;
+  }
+
+  /* PROBLEM CARDS */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .problem-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .problem-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent2);
+  }
+
+  .problem-card:hover {
+    border-color: rgba(255,77,109,0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(255,77,109,0.15);
+  }
+
+  .problem-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .problem-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+
+  .problem-desc { font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+
+  /* TOOLS ROW */
+  .tools-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .tool-chip {
+    padding: 0.5rem 1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+
+  /* ELIMINATION ENGINE */
+  .elimination-demo {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    font-family: 'Space Mono', monospace;
+    max-width: 500px;
+  }
+
+  .elim-title {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+  }
+
+  .elim-step {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.85rem;
+  }
+
+  .elim-step:last-child { border-bottom: none; }
+
+  .step-check {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .step-ok { background: rgba(57,255,20,0.15); color: var(--accent3); border: 1px solid var(--accent3); }
+  .step-fail { background: rgba(255,77,109,0.15); color: var(--accent2); border: 1px solid var(--accent2); }
+
+  .step-label { flex: 1; color: var(--text); }
+  .step-status-ok { color: var(--accent3); font-size: 0.75rem; }
+  .step-status-fail { color: var(--accent2); font-size: 0.75rem; }
+
+  .root-cause-box {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: rgba(255,77,109,0.08);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 2px;
+  }
+
+  .rc-label { font-size: 0.65rem; color: var(--accent2); letter-spacing: 0.2em; margin-bottom: 0.5rem; }
+  .rc-value { font-size: 1rem; color: var(--text); font-weight: 700; }
+
+  /* FUNCTIONS GRID */
+  .functions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .func-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.75rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .func-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,255,0.03), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .func-card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-4px); box-shadow: var(--glow); }
+  .func-card:hover::after { opacity: 1; }
+
+  .func-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.75rem;
+  }
+
+  .func-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+
+  .func-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* ARCHITECTURE */
+  .arch-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    max-width: 400px;
+  }
+
+  .arch-node {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .arch-node:hover { border-color: var(--accent); color: var(--accent); }
+
+  .arch-node.source { border-color: rgba(0,229,255,0.3); }
+  .arch-node.process { border-color: rgba(57,255,20,0.2); }
+  .arch-node.ai { border-color: rgba(255,77,109,0.3); color: var(--accent2); }
+  .arch-node.output { border-color: rgba(0,229,255,0.3); color: var(--accent); }
+
+  .arch-arrow {
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(to bottom, var(--muted), transparent);
+    margin-left: 2rem;
+  }
+
+  /* BENEFITS */
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 600px) { .benefits-grid { grid-template-columns: 1fr; } }
+
+  .benefit-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.75rem;
+    transition: all 0.3s;
+  }
+
+  .benefit-card:hover { border-color: rgba(57,255,20,0.3); box-shadow: 0 0 20px rgba(57,255,20,0.08); }
+
+  .benefit-icon {
+    width: 40px; height: 40px;
+    border-radius: 2px;
+    background: rgba(57,255,20,0.1);
+    border: 1px solid rgba(57,255,20,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .benefit-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .benefit-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* USE CASES */
+  .usecases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .usecase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.75rem;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .usecase-card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-6px); box-shadow: var(--glow); }
+
+  .usecase-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .usecase-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--accent); }
+  .usecase-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--accent);
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* 2-COL LAYOUT */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; gap: 2rem; } }
+
+  /* SCROLL INDICATOR */
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0.4;
+    animation: fadeUp 1s 1.5s forwards, pulse 2s 2.5s infinite;
+  }
+
+  .scroll-hint span {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+  }
+
+  /* DIVIDER */
+  .divider {
+    width: 60px;
+    height: 2px;
+    background: var(--accent2);
+    margin-bottom: 2rem;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.7; }
+  }
+
+  @keyframes scanline {
+    0% { top: 0; }
+    100% { top: 100%; }
+  }
+
+  /* GLOWING ORBS */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb1 {
+    width: 400px; height: 400px;
+    background: rgba(0,229,255,0.04);
+    top: -100px; right: -100px;
+  }
+
+  .orb2 {
+    width: 300px; height: 300px;
+    background: rgba(255,77,109,0.04);
+    bottom: 20%; left: -100px;
+  }
+
+  /* INCIDENT READOUT */
+  .incident-readout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .ir-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .ir-id { color: var(--accent); font-size: 0.7rem; letter-spacing: 0.1em; }
+  .ir-status {
+    padding: 0.25rem 0.75rem;
+    background: rgba(255,77,109,0.15);
+    border: 1px solid var(--accent2);
+    border-radius: 2px;
+    color: var(--accent2);
+    font-size: 0.65rem;
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .ir-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--muted);
+  }
+
+  .ir-row span:last-child { color: var(--text); }
+
+  .ir-result {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    background: rgba(255,77,109,0.08);
+    border-left: 3px solid var(--accent2);
+  }
+
+  .ir-result-label { color: var(--accent2); font-size: 0.65rem; letter-spacing: 0.2em; margin-bottom: 0.25rem; }
+  .ir-result-value { color: var(--text); font-weight: 700; }
+
+  section { scroll-margin-top: 60px; }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">NETI<span>NET</span> AI</div>
+  <div class="nav-dots" id="navDots">
+    <div class="nav-dot active" onclick="scrollTo('hero')"></div>
+    <div class="nav-dot" onclick="scrollTo('problem')"></div>
+    <div class="nav-dot" onclick="scrollTo('solution')"></div>
+    <div class="nav-dot" onclick="scrollTo('functions')"></div>
+    <div class="nav-dot" onclick="scrollTo('architecture')"></div>
+    <div class="nav-dot" onclick="scrollTo('benefits')"></div>
+    <div class="nav-dot" onclick="scrollTo('usecases')"></div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero" style="max-width:100%; padding-left:5%; padding-right:5%;">
+  <p class="hero-eyebrow">Intelligent Network Operations · AIOps</p>
+  <h1 class="hero-title"><span class="net">Neti</span><span class="i">N</span>et <span class="net">AI</span></h1>
+  <p class="hero-sub">An intelligent root cause analysis engine that eliminates false possibilities — progressively, precisely, automatically.</p>
+  <div class="hero-badges">
+    <div class="badge">Root Cause Analysis</div>
+    <div class="badge">Alert Correlation</div>
+    <div class="badge">AIOps</div>
+    <div class="badge">Real-Time Insights</div>
+  </div>
+  <div class="scroll-hint">
+    <span>Explore</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <p class="section-num">01 — Problem Statement</p>
+  <h2 class="section-title">The Alert <span class="highlight">Overload</span> Crisis</h2>
+  <p class="section-desc">Modern data centres generate thousands of alerts daily. Without intelligent filtering, operations teams drown in noise.</p>
+  
+  <div class="tools-row">
+    <div class="tool-chip">Zabbix</div>
+    <div class="tool-chip">ArcSight</div>
+    <div class="tool-chip">Grafana</div>
+    <div class="tool-chip">+ more</div>
+  </div>
+
+  <div class="problem-grid">
+    <div class="problem-card">
+      <div class="problem-icon">⚡</div>
+      <div class="problem-label">Alert Storms</div>
+      <div class="problem-desc">Single failures cascade into thousands of correlated alerts overwhelming the NOC.</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">♊</div>
+      <div class="problem-label">Duplicate Alerts</div>
+      <div class="problem-desc">Same incident triggers multiple tools, creating redundant tickets and confusion.</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🔍</div>
+      <div class="problem-label">Hidden Root Causes</div>
+      <div class="problem-desc">Real causes buried under layers of symptom-level alerts across disconnected systems.</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">⏱</div>
+      <div class="problem-label">Slow Resolution</div>
+      <div class="problem-desc">Manual diagnosis cycles burn engineer time and extend business-impacting downtime.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUTION -->
+<section id="solution">
+  <p class="section-num">02 — Proposed Solution</p>
+  <h2 class="section-title">The <span class="highlight">Elimination</span> Engine</h2>
+  <p class="section-desc">Inspired by Neti Neti — "not this, not this" — NetiNet AI progressively removes incorrect causes until the true root cause remains.</p>
+  <div class="divider"></div>
+
+  <div class="two-col">
+    <div>
+      <p style="color:var(--muted); font-size:0.95rem; line-height:1.8; margin-bottom:1.5rem;">
+        NetiNet AI is an intelligent root cause analysis engine that <strong style="color:var(--text)">automatically identifies the real cause</strong> of incidents by checking and eliminating each possible failure point — systematically, with no guesswork.
+      </p>
+      <p style="color:var(--muted); font-size:0.95rem; line-height:1.8;">
+        The system integrates directly with your existing monitoring stack and produces a single, actionable diagnosis — not another list of alerts.
+      </p>
+    </div>
+    <div class="elimination-demo">
+      <div class="elim-title">Incident: Application Unreachable</div>
+      <div class="elim-step">
+        <div class="step-check step-ok">✓</div>
+        <div class="step-label">DNS Resolution</div>
+        <div class="step-status-ok">WORKING</div>
+      </div>
+      <div class="elim-step">
+        <div class="step-check step-ok">✓</div>
+        <div class="step-label">Firewall Rules</div>
+        <div class="step-status-ok">WORKING</div>
+      </div>
+      <div class="elim-step">
+        <div class="step-check step-ok">✓</div>
+        <div class="step-label">Load Balancer</div>
+        <div class="step-status-ok">WORKING</div>
+      </div>
+      <div class="elim-step">
+        <div class="step-check step-fail">✗</div>
+        <div class="step-label">Core Router</div>
+        <div class="step-status-fail">UNREACHABLE</div>
+      </div>
+      <div class="root-cause-box">
+        <div class="rc-label">▶ ROOT CAUSE IDENTIFIED</div>
+        <div class="rc-value">Core Router Failure</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUNCTIONS -->
+<section id="functions">
+  <p class="section-num">03 — Key Functions</p>
+  <h2 class="section-title">Five <span class="highlight">Core</span> Capabilities</h2>
+  <p class="section-desc">NetiNet AI covers the complete incident lifecycle — from raw alert ingestion to actionable root cause output.</p>
+
+  <div class="functions-grid">
+    <div class="func-card">
+      <div class="func-num">FUNCTION 01</div>
+      <div class="func-title">Collects Alerts</div>
+      <div class="func-desc">Integrates with monitoring systems, network devices, security logs, and application logs to gather all alerts from your infrastructure into a single pipeline.</div>
+    </div>
+    <div class="func-card">
+      <div class="func-num">FUNCTION 02</div>
+      <div class="func-title">Normalizes Events</div>
+      <div class="func-desc">Converts alerts from disparate tools into a unified common event format — device, alert type, severity, source — enabling consistent cross-system analysis.</div>
+    </div>
+    <div class="func-card">
+      <div class="func-num">FUNCTION 03</div>
+      <div class="func-title">Eliminates False Causes</div>
+      <div class="func-desc">The elimination engine methodically checks and removes impossible causes. Each passing step narrows the search space until only the real root cause remains.</div>
+    </div>
+    <div class="func-card">
+      <div class="func-num">FUNCTION 04</div>
+      <div class="func-title">Learns from History</div>
+      <div class="func-desc">Stores incident data and applies ML models to predict probable causes, improve accuracy over time, and detect recurring failure patterns — enabling true AIOps.</div>
+    </div>
+    <div class="func-card">
+      <div class="func-num">FUNCTION 05</div>
+      <div class="func-title">Real-Time Insights</div>
+      <div class="func-desc">Delivers root cause identification, dependency analysis, incident timelines, and recommended remediation actions directly to NOC operators.</div>
+    </div>
+
+    <!-- INCIDENT READOUT -->
+    <div class="func-card" style="border-color: rgba(0,229,255,0.2);">
+      <div class="func-num">SAMPLE OUTPUT</div>
+      <div class="incident-readout" style="padding:1rem; font-size:0.72rem;">
+        <div class="ir-header">
+          <div class="ir-id">INCIDENT #48291</div>
+          <div class="ir-status">ACTIVE</div>
+        </div>
+        <div class="ir-row"><span>Detected Alerts</span><span>12</span></div>
+        <div class="ir-row"><span>DNS</span><span style="color:var(--accent3)">OK</span></div>
+        <div class="ir-row"><span>Firewall</span><span style="color:var(--accent3)">OK</span></div>
+        <div class="ir-row"><span>Router</span><span style="color:var(--accent2)">UNREACHABLE</span></div>
+        <div class="ir-result">
+          <div class="ir-result-label">ROOT CAUSE</div>
+          <div class="ir-result-value">Core Router Failure</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <p class="section-num">04 — Architecture</p>
+  <h2 class="section-title">System <span class="highlight">Workflow</span></h2>
+  <p class="section-desc">A clean, linear pipeline from raw data collection through AI-assisted decision-making to the NOC dashboard.</p>
+
+  <div class="two-col">
+    <div class="arch-flow">
+      <div class="arch-node source">Monitoring Tools<br><span style="color:var(--muted); font-size:0.7rem;">Zabbix / SIEM / Logs</span></div>
+      <div class="arch-arrow"></div>
+      <div class="arch-node process">Event Collectors</div>
+      <div class="arch-arrow"></div>
+      <div class="arch-node process">Event Normalization</div>
+      <div class="arch-arrow"></div>
+      <div class="arch-node process">Elimination Engine</div>
+      <div class="arch-arrow"></div>
+      <div class="arch-node ai">AI Prediction Model</div>
+      <div class="arch-arrow"></div>
+      <div class="arch-node output">NOC Dashboard</div>
+    </div>
+
+    <div>
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <div style="padding:1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:4px;">
+          <div style="font-size:0.7rem; color:var(--accent); font-family:'Space Mono',monospace; letter-spacing:0.15em; margin-bottom:0.5rem;">DATA INGESTION</div>
+          <p style="font-size:0.88rem; color:var(--muted); line-height:1.6;">Multi-source collectors aggregate events from all monitoring systems in real time, with format-agnostic parsers.</p>
+        </div>
+        <div style="padding:1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:4px;">
+          <div style="font-size:0.7rem; color:var(--accent3); font-family:'Space Mono',monospace; letter-spacing:0.15em; margin-bottom:0.5rem;">ANALYSIS CORE</div>
+          <p style="font-size:0.88rem; color:var(--muted); line-height:1.6;">Normalization + elimination engine processes events using dependency graphs and historical incident data.</p>
+        </div>
+        <div style="padding:1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:4px;">
+          <div style="font-size:0.7rem; color:var(--accent2); font-family:'Space Mono',monospace; letter-spacing:0.15em; margin-bottom:0.5rem;">AI LAYER</div>
+          <p style="font-size:0.88rem; color:var(--muted); line-height:1.6;">ML models refine predictions using incident history, pattern recognition, and confidence scoring.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section id="benefits">
+  <p class="section-num">05 — Key Benefits</p>
+  <h2 class="section-title">Operational <span class="highlight">Advantages</span></h2>
+  <p class="section-desc">NetiNet AI transforms reactive, manual NOC operations into a proactive, AI-assisted workflow.</p>
+
+  <div class="benefits-grid">
+    <div class="benefit-card">
+      <div class="benefit-icon">⚡</div>
+      <div class="benefit-title">Faster Incident Resolution</div>
+      <div class="benefit-desc">Automatically identifies root causes in seconds instead of hours of manual troubleshooting and finger-pointing between teams.</div>
+    </div>
+    <div class="benefit-card">
+      <div class="benefit-icon">🔕</div>
+      <div class="benefit-title">Reduced Alert Fatigue</div>
+      <div class="benefit-desc">Filters thousands of raw alerts down to a single actionable incident with a clear, identified cause — no noise, no duplicates.</div>
+    </div>
+    <div class="benefit-card">
+      <div class="benefit-icon">🤖</div>
+      <div class="benefit-title">AI-Assisted NOC Ops</div>
+      <div class="benefit-desc">Provides intelligent insights, recommended actions, and predictive failure detection to augment your operations engineers.</div>
+    </div>
+    <div class="benefit-card">
+      <div class="benefit-icon">🏗</div>
+      <div class="benefit-title">Improved Reliability</div>
+      <div class="benefit-desc">Detects infrastructure dependencies and upstream failure sources early — preventing cascading outages before they escalate.</div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="usecases">
+  <p class="section-num">06 — Use Cases</p>
+  <h2 class="section-title">Where <span class="highlight">NetiNet AI</span> Operates</h2>
+  <p class="section-desc">Applicable across any environment where infrastructure complexity creates operational blind spots.</p>
+
+  <div class="usecases-grid">
+    <div class="usecase-card">
+      <div class="usecase-icon">🏢</div>
+      <div class="usecase-title">Data Centres</div>
+      <div class="usecase-desc">Root cause detection for infrastructure failures across compute, storage, and networking layers.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">📡</div>
+      <div class="usecase-title">Telecom Networks</div>
+      <div class="usecase-desc">Network outage analysis across distributed telco infrastructure and transport layers.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">☁️</div>
+      <div class="usecase-title">Cloud Platforms</div>
+      <div class="usecase-desc">Microservice dependency failure detection in complex Kubernetes and serverless environments.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🔐</div>
+      <div class="usecase-title">Cybersecurity Ops</div>
+      <div class="usecase-desc">Security incident correlation across SIEM alerts, log sources, and threat intelligence feeds.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:4rem; padding:2rem; background:var(--surface); border:1px solid var(--border); border-radius:4px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <div style="font-family:'Space Mono',monospace; font-size:0.7rem; color:var(--accent); letter-spacing:0.2em; margin-bottom:0.5rem;">PHILOSOPHY</div>
+      <div style="font-size:1.2rem; font-weight:700;">नेति नेति — Neti Neti</div>
+      <div style="color:var(--muted); font-size:0.88rem; margin-top:0.25rem;">"Not this, not this" — eliminate what is false until truth remains.</div>
+    </div>
+    <div style="font-family:'Space Mono',monospace; font-size:0.7rem; color:var(--muted); text-align:right; line-height:2;">
+      <div>Root Cause Analysis Engine</div>
+      <div>AIOps · NOC Automation</div>
+      <div style="color:var(--accent);">NetiNet AI</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // NAV DOT TRACKING
+  const sections = ['hero','problem','solution','functions','architecture','benefits','usecases'];
+  const dots = document.querySelectorAll('.nav-dot');
+
+  function scrollTo(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const idx = sections.indexOf(e.target.id);
+        dots.forEach((d,i) => d.classList.toggle('active', i === idx));
+      }
+    });
+  }, { threshold: 0.4 });
+
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+
+  // ANIMATE ELEMENTS ON SCROLL
+  const animObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.problem-card, .func-card, .benefit-card, .usecase-card, .arch-node').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease, border-color 0.3s, box-shadow 0.3s';
+    animObserver.observe(el);
+  });
+</script>
+</body>
+</html>
